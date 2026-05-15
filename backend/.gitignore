@@ -13,4 +13,4 @@ CLAUDE.md
 .venv
 venv
 TESTING_PLAN.md
-staticfiles/
+staticfiles/firebase-key.json

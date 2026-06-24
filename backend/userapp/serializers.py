@@ -2,9 +2,9 @@ from rest_framework import serializers
 from .models import CustomUser, Profile
 from datetime import date
 from django.contrib.auth.models import Group
+from cloudinary.models import CloudinaryField
 
 
-# Serializes the drf Auth groups as JSON data
 class GroupNameField(serializers.Field):
     def to_representation(self, value):
         return [group.name for group in value.all()]
@@ -18,7 +18,17 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CustomUser
-        fields = ["id", "username", "first_name", "last_name", "email", "groups"]
+        fields = [
+            "id",
+            "username",
+            "first_name",
+            "last_name",
+            "email",
+            "groups",
+            "is_banned",
+            "ban_duration",
+            "ban_started_at",
+        ]
 
 
 class ProfileSerializer(serializers.ModelSerializer):

@@ -1,19 +1,44 @@
 from django.db import models
 from django.contrib.auth.models import AbstractUser
 from cloudinary.models import CloudinaryField
-from datetime import date
+from datetime import date, timedelta
 
 
-# Custom user currently has a firebase uid field in addition to user_id, not as a replacement
 class CustomUser(AbstractUser):
     firebase_uid = models.CharField(max_length=128, unique=True, null=True, blank=True)
     email = models.EmailField(unique=True)
+    is_banned = models.BooleanField(default=False)  # type: ignore
+    ban_duration = models.DurationField(default=timedelta(days=0))  # type: ignore
+    ban_started_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return self.username
 
+    @property
+    def ban_expires_at(self):
+        if not self.ban_started_at:
+            return None
+        return self.ban_started_at + self.ban_duration
 
-#  Extra details about users unrelated to auth are stored in a profile model created on registration (see forms.py)
+    # ------------------------------------------------------------------ #
+    # Service-backed actions — keeps business logic out of views / admin  #
+    # ------------------------------------------------------------------ #
+
+    def ban(self, duration: timedelta):
+        from .services import UserService
+        UserService.perform_ban(self, duration)
+
+    def unban(self):
+        from .services import UserService
+        UserService.perform_unban(self)
+
+    def delete(self, *args, **kwargs):
+        from .services import UserService
+        UserService.delete_user(self)
+
+    def _do_delete(self, *args, **kwargs):
+        """Raw ORM delete used internally by UserService inside a transaction."""
+        super().delete(*args, **kwargs)
 
 
 class Profile(models.Model):
@@ -38,3 +63,4 @@ class Profile(models.Model):
             - self.DoB.year
             - ((today.month, today.day) < (self.DoB.month, self.DoB.day))
         )
+
